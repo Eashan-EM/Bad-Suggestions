@@ -49,16 +49,31 @@ class NotificationHelper(private val context: Context) {
             101 // Gave a random number
         )
     }
-    fun hasPermission(): Boolean {
+
+    enum class Permission {
+        Allowed,       // User has allowed permission
+        ShowDialog,      // User is opening app first time, basically permission dialog box has not been shown before or notification have not been denied or
+                         // Dialog box has been denied before, but can try to ask permission again using dialog
+        Blocked        // User has either turned off notifications for app or denied dialog box twice, only solution is to open settings
+    }
+    fun hasPermission(): Permission {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val status = ContextCompat.checkSelfPermission(
                 context,
                 Manifest.permission.POST_NOTIFICATIONS
             )
 
-            return (status != PackageManager.PERMISSION_GRANTED)
+            if (status != PackageManager.PERMISSION_GRANTED) {
+                if (ActivityCompat.shouldShowRequestPermissionRationale(
+                        context as Activity,
+                        Manifest.permission.POST_NOTIFICATIONS)) {
+                    return Permission.ShowDialog
+                }
+                return Permission.Blocked
+            }
+            return Permission.Allowed
         }
-        return false
+        return Permission.Blocked
     }
 
     fun sendNotification(notificationId: Int,title: String,message: String) {
@@ -80,7 +95,7 @@ class NotificationWorker(context: Context, params: WorkerParameters): Worker(con
         val ctx = applicationContext
         val notification = NotificationHelper(ctx)
 
-        if (notification.hasPermission())
+        if (notification.hasPermission() == NotificationHelper.Permission.Allowed)
             notification.sendNotification(1, "Hello", "Ive a message")
 
         return Result.success()
