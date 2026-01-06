@@ -23,7 +23,7 @@ import androidx.work.WorkerParameters
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
-
+import kotlin.random.Random
 
 suspend fun scheduleNotification(context: Context, settingsManager: SettingsManager) {
     val timeInterval = settingsManager.timeInterval.first()
@@ -98,6 +98,7 @@ class NotificationHelper(private val context: Context) {
 
     var notificationId = 1;
     val settingsManager = SettingsManager(context)
+    val readSuggestions = ReadSuggestions(context)
     var shouldSendRepeatedNotification = false
 
     // When the user sets repeated notifications(above variableO) to be false,
@@ -110,9 +111,12 @@ class NotificationHelper(private val context: Context) {
     // bypass is used, when sending test notification bypass is true otherwise false
     suspend fun sendNotification(title: String,message: String, bypass: Boolean) {
         shouldSendRepeatedNotification = settingsManager.isNotificationsEnabled.first()
+        val suggestions = readSuggestions.readSuggestions()
+        val suggestion = suggestions.random()
+
         val builder = NotificationCompat.Builder(context, channelId)
-            .setContentTitle(title)
-            .setContentText(message)
+            .setContentTitle(suggestion.title)
+            .setContentText(suggestion.suggestion)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setAutoCancel(true)

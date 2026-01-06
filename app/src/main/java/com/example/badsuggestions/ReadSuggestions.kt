@@ -7,7 +7,7 @@ import kotlinx.serialization.json.Json
 
 class ReadSuggestions(private val context: Context) {
     @Serializable
-    data class Suggestion(
+    data class Suggestion (
         val title: String,
         val suggestion: String,
     )
@@ -23,7 +23,7 @@ class ReadSuggestions(private val context: Context) {
         )
     }
 
-    suspend fun readSuggestions(): MutableList<Suggestion>{
+    fun readSuggestions(): MutableList<Suggestion>{
         return try {
             val content = context.assets.open("data.json").bufferedReader().use { it.readText() }
 
