@@ -25,9 +25,22 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 
 
-fun scheduleNotification(delayTime: Long, context: Context) {
+suspend fun scheduleNotification(context: Context, settingsManager: SettingsManager) {
+    val timeInterval = settingsManager.timeInterval.first()
+    val timeUnit = settingsManager.timeUnit.first()
+
     val workRequest = OneTimeWorkRequestBuilder<NotificationWorker>()
-        .setInitialDelay(delayTime, TimeUnit.SECONDS)
+        .setInitialDelay(
+            timeInterval.toLong(),
+            if (timeUnit == "SECONDS")
+                        TimeUnit.SECONDS
+                      else {
+                        if (timeUnit == "MINUTES")
+                            TimeUnit.MINUTES
+                        else
+                            TimeUnit.HOURS
+            }
+        )
         .addTag("notification")
         .build()
 
@@ -107,8 +120,10 @@ class NotificationHelper(private val context: Context) {
         println("System.out printing $shouldSendRepeatedNotification")
         if (shouldSendRepeatedNotification || bypass)
             notificationManager.notify(notificationId++, builder.build())
-        if (shouldSendRepeatedNotification)
-            scheduleNotification(10, context)
+
+        // Do not repeat if notification is just for testing
+        if (shouldSendRepeatedNotification && !bypass)
+            scheduleNotification(context, settingsManager)
     }
 }
 

@@ -10,8 +10,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -20,8 +25,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -40,6 +48,10 @@ import com.example.badsuggestions.ui.theme.BadSuggestionsTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 var appName = ""
@@ -76,6 +88,7 @@ fun startUi(context: Context, notifications: NotificationHelper) {
         verticalArrangement = Arrangement.Top,
     ) {
         val scope = rememberCoroutineScope()
+        val settingsManager = remember { SettingsManager(context) }
 
         val perms = notifications.hasPermission()
         if (perms != NotificationHelper.Permission.Allowed) {
@@ -126,11 +139,11 @@ fun startUi(context: Context, notifications: NotificationHelper) {
                 modifier = Modifier
                     .fillMaxWidth()
             ) {
-                val settingsManager = remember { SettingsManager(context) }
 
                 Text("Send Repeated Notifications?")
 
                 val repeatedNotificationsEnabled by settingsManager.isNotificationsEnabled.collectAsState(false)
+
                 notifications.shouldSendRepeatedNotification = repeatedNotificationsEnabled
 
                 Button(
@@ -138,13 +151,127 @@ fun startUi(context: Context, notifications: NotificationHelper) {
                         scope.launch {
                             settingsManager.enableNotifications(!repeatedNotificationsEnabled)
                             notifications.shouldSendRepeatedNotification = repeatedNotificationsEnabled
+                            if (repeatedNotificationsEnabled)
+                                scheduleNotification(context, settingsManager)
                         }
                     }
                 ) {
                     Text(if (repeatedNotificationsEnabled) "Disable" else "Enable")
                 }
             }
+
+            val timeInterval by settingsManager.timeInterval.collectAsState(100)
+            val timeUnit by settingsManager.timeUnit.collectAsState("MINUTES")
+
+            Row (
+                modifier = Modifier,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Notification After")
+                Spacer(Modifier.weight(1f))
+                timeIntervalInput(timeInterval, settingsManager)
+                Spacer(Modifier.width(12.dp))
+                timeUnitInput(timeUnit, settingsManager)
+            }
         }
+    }
+}
+
+@Composable
+fun timeIntervalInput(
+    timeInterval: Int,
+    settingsManager: SettingsManager,
+) {
+    val scope = rememberCoroutineScope()
+    val min = 0
+    val max = 100
+
+    var textValue by remember { mutableStateOf(timeInterval.toString()) }
+    BasicTextField(
+        value = textValue,
+        onValueChange = { newValue ->
+            if (newValue.all { it.isDigit() ||  newValue.isEmpty() }) {
+                if (newValue.isEmpty()) {
+                    textValue = newValue
+                } else {
+                    val num = newValue.toIntOrNull() ?: 100
+                    if (num in min..max) {
+                        textValue = newValue
+                        scope.launch {
+                            settingsManager.setTimeInterval(num)
+                        }
+                    }
+                }
+            }
+        },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        textStyle = TextStyle(fontSize = 20.sp, color = Color.Black),
+        modifier = Modifier
+            .width(IntrinsicSize.Min)
+    )
+}
+
+@Composable
+fun timeUnitInput(
+    timeUnit: String,
+    settingsManager: SettingsManager
+) {
+    val scope = rememberCoroutineScope()
+
+    Row(
+    ) {
+        val selectedColor = 0xFFDBCC78
+        val deselectedColor = 0xFFFFEE8C
+
+        Text(
+            " SEC ",
+            modifier = Modifier
+                .clickable(
+                    onClick = {
+                        scope.launch {
+                            settingsManager.setTimeUnit("SECONDS")
+                        }
+                    },
+                    indication = null,
+                    interactionSource = remember { MutableInteractionSource() }
+                )
+                .background(
+                    color = Color(if (timeUnit=="SECONDS") selectedColor else deselectedColor),
+                    shape = RoundedCornerShape(topStart = 8.dp, topEnd = 0.dp, bottomStart = 8.dp, bottomEnd = 0.dp)
+                )
+        )
+        Text(
+            " MIN ",
+            modifier = Modifier
+                .clickable(
+                    onClick = {
+                        scope.launch {
+                            settingsManager.setTimeUnit("MINUTES")
+                        }
+                    },
+                    indication = null,
+                    interactionSource = remember { MutableInteractionSource() }
+                )
+                .background(
+                    color = Color(if (timeUnit=="MINUTES") selectedColor else deselectedColor,)
+                )
+        )
+        Text(
+            " HOUR ",
+            modifier = Modifier
+                .clickable(
+                    onClick = {
+                        scope.launch {
+                            settingsManager.setTimeUnit("HOURS")
+                        }
+                    },
+                    indication = null,
+                    interactionSource = remember { MutableInteractionSource() }
+                )
+                .background(
+                    color = Color(if (timeUnit=="HOURS") selectedColor else deselectedColor),
+                )
+        )
     }
 }
 
