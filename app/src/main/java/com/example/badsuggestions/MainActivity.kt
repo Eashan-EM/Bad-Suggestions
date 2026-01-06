@@ -160,8 +160,6 @@ fun startUi(context: Context, notifications: NotificationHelper) {
                 }
             }
 
-            val timeInterval by settingsManager.timeInterval.collectAsState(100)
-            val timeUnit by settingsManager.timeUnit.collectAsState("MINUTES")
 
             Row (
                 modifier = Modifier,
@@ -169,9 +167,9 @@ fun startUi(context: Context, notifications: NotificationHelper) {
             ) {
                 Text("Notification After")
                 Spacer(Modifier.weight(1f))
-                timeIntervalInput(timeInterval, settingsManager)
+                timeIntervalInput(settingsManager)
                 Spacer(Modifier.width(12.dp))
-                timeUnitInput(timeUnit, settingsManager)
+                timeUnitInput(settingsManager)
             }
         }
     }
@@ -179,24 +177,24 @@ fun startUi(context: Context, notifications: NotificationHelper) {
 
 @Composable
 fun timeIntervalInput(
-    timeInterval: Int,
     settingsManager: SettingsManager,
 ) {
+    val timeInterval by settingsManager.timeInterval.collectAsState(50)
     val scope = rememberCoroutineScope()
     val min = 0
     val max = 100
 
-    var textValue by remember { mutableStateOf(timeInterval.toString()) }
     BasicTextField(
-        value = textValue,
+        value = timeInterval.toString(),
         onValueChange = { newValue ->
             if (newValue.all { it.isDigit() ||  newValue.isEmpty() }) {
                 if (newValue.isEmpty()) {
-                    textValue = newValue
+                    scope.launch {
+                        settingsManager.setTimeInterval(min)
+                    }
                 } else {
-                    val num = newValue.toIntOrNull() ?: 100
+                    val num = newValue.toIntOrNull() ?: max
                     if (num in min..max) {
-                        textValue = newValue
                         scope.launch {
                             settingsManager.setTimeInterval(num)
                         }
@@ -213,10 +211,10 @@ fun timeIntervalInput(
 
 @Composable
 fun timeUnitInput(
-    timeUnit: String,
     settingsManager: SettingsManager
 ) {
     val scope = rememberCoroutineScope()
+    val timeUnit by settingsManager.timeUnit.collectAsState("MINUTES")
 
     Row(
     ) {
