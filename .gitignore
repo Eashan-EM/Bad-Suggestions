@@ -1,0 +1,51 @@
+.gradle
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+/build
+/captures
+.externalNativeBuild
+.cxx
+
+# --- Android / Kotlin / Gradle ---
+# Built artifacts
+**/build/
+*.apk
+*.aar
+*.ap_
+
+# Local configuration (DO NOT SHARE)
+local.properties
+.gradle/
+.idea/caches/
+.idea/libraries/
+captures/
+
+# External native build folder
+.externalNativeBuild/
+.cxx/
+
+# --- Jetpack Compose / Kotlin specific ---
+# Kotlin build reports and meta files
+.kotlin/
+*.kotlin_module
+
+# --- IDE Specific (IntelliJ / Android Studio) ---
+# Ignore everything in .idea except for shared settings
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# --- System Files ---
+.DS_Store
+Thumbs.db
+
+# --- Security ---
+# If you eventually add a signing key (jks/keystore)
+*.jks
+*.keystore
