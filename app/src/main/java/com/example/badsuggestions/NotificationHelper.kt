@@ -8,15 +8,22 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.work.CoroutineWorker
 import androidx.work.OneTimeWorkRequest
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+
 
 fun scheduleNotification(delayTime: Long, context: Context) {
     val workRequest = OneTimeWorkRequestBuilder<NotificationWorker>()
@@ -77,8 +84,19 @@ class NotificationHelper(private val context: Context) {
     }
 
     var notificationId = 1;
-    var shouldSendNotification = false
-    fun sendNotification(title: String,message: String) {
+    val settingsManager = SettingsManager(context)
+    var shouldSendRepeatedNotification = false
+
+    // When the user sets repeated notifications(above variableO) to be false,
+    // the next notification will still be shown because the worker for that
+    // notification is already set. But the next to next notification is not shown
+    // That is why .notify is under if statement
+    //
+    // When user want to send test notification and if send repeated notification is false
+    // then the test notification will not be sent. To allow the notification to be sent
+    // bypass is used, when sending test notification bypass is true otherwise false
+    suspend fun sendNotification(title: String,message: String, bypass: Boolean) {
+        shouldSendRepeatedNotification = settingsManager.isNotificationsEnabled.first()
         val builder = NotificationCompat.Builder(context, channelId)
             .setContentTitle(title)
             .setContentText(message)
@@ -86,20 +104,22 @@ class NotificationHelper(private val context: Context) {
             .setSmallIcon(R.mipmap.ic_launcher)
             .setAutoCancel(true)
 
-        notificationManager.notify(notificationId++, builder.build())
-
-        if (shouldSendNotification)
+        println("System.out printing $shouldSendRepeatedNotification")
+        if (shouldSendRepeatedNotification || bypass)
+            notificationManager.notify(notificationId++, builder.build())
+        if (shouldSendRepeatedNotification)
             scheduleNotification(10, context)
     }
 }
 
-class NotificationWorker(context: Context, params: WorkerParameters): Worker(context, params) {
-    override fun doWork(): Result {
+class NotificationWorker(context: Context, params: WorkerParameters): CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
         val ctx = applicationContext
         val notification = NotificationHelper(ctx)
 
-        if (notification.hasPermission() == NotificationHelper.Permission.Allowed)
-            notification.sendNotification("Hello", "Ive a message")
+        if (notification.hasPermission() == NotificationHelper.Permission.Allowed) {
+            notification.sendNotification("Hello", "Ive a message", false)
+        }
 
         return Result.success()
     }

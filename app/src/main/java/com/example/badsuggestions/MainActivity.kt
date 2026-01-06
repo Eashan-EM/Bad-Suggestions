@@ -13,9 +13,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -26,12 +28,20 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat.startActivity
 import com.example.badsuggestions.ui.theme.BadSuggestionsTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
+
 var appName = ""
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -42,7 +52,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             BadSuggestionsTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    startUi(this)
+                    startUi(this, NotificationHelper(this))
                 }
             }
         }
@@ -57,17 +67,16 @@ fun openSettingsForPermission(context: Context) {
     startActivity(context, intent, null)
 }
 @Composable
-fun startUi(context: Context) {
-    val notifications = NotificationHelper(context)
-
+fun startUi(context: Context, notifications: NotificationHelper) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(horizontal = 8.dp),
         verticalArrangement = Arrangement.Top,
-        horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        val scope = rememberCoroutineScope()
+
         val perms = notifications.hasPermission()
         if (perms != NotificationHelper.Permission.Allowed) {
             Column(
@@ -97,13 +106,43 @@ fun startUi(context: Context) {
                 modifier = Modifier
                     .fillMaxWidth(),
                 onClick = {
-                    notifications.sendNotification(
-                        "Bad Suggestions",
-                        "We wanted to remind you about your cars extended warranty"
-                    )
+                    scope.launch {
+                        notifications.sendNotification(
+                            "Bad Suggestions",
+                            "We wanted to remind you about your cars extended warranty",
+                            true
+                        )
+                    }
                 }
             ) {
                 Text("Send a Test Notification")
+            }
+
+            Spacer(Modifier.height(8.dp))
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier
+                    .fillMaxWidth()
+            ) {
+                val settingsManager = remember { SettingsManager(context) }
+
+                Text("Send Repeated Notifications?")
+
+                val repeatedNotificationsEnabled by settingsManager.isNotificationsEnabled.collectAsState(false)
+                notifications.shouldSendRepeatedNotification = repeatedNotificationsEnabled
+
+                Button(
+                    onClick = {
+                        scope.launch {
+                            settingsManager.enableNotifications(!repeatedNotificationsEnabled)
+                            notifications.shouldSendRepeatedNotification = repeatedNotificationsEnabled
+                        }
+                    }
+                ) {
+                    Text(if (repeatedNotificationsEnabled) "Disable" else "Enable")
+                }
             }
         }
     }
