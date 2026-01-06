@@ -42,6 +42,13 @@ class NotificationHelper(private val context: Context) {
         }
     }
 
+    fun requestPermission() {
+        ActivityCompat.requestPermissions(
+            context as Activity,
+            arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+            101 // Gave a random number
+        )
+    }
     fun hasPermission(): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val status = ContextCompat.checkSelfPermission(
@@ -49,15 +56,7 @@ class NotificationHelper(private val context: Context) {
                 Manifest.permission.POST_NOTIFICATIONS
             )
 
-            if (status != PackageManager.PERMISSION_GRANTED) {
-                ActivityCompat.requestPermissions(
-                    context as Activity,
-                    arrayOf(Manifest.permission.POST_NOTIFICATIONS),
-                    101
-                )
-                return false
-            }
-            return true
+            return (status != PackageManager.PERMISSION_GRANTED)
         }
         return false
     }
