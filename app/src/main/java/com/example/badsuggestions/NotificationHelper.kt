@@ -76,7 +76,9 @@ class NotificationHelper(private val context: Context) {
         return Permission.Blocked
     }
 
-    fun sendNotification(notificationId: Int,title: String,message: String) {
+    var notificationId = 1;
+    var shouldSendNotification = false
+    fun sendNotification(title: String,message: String) {
         val builder = NotificationCompat.Builder(context, channelId)
             .setContentTitle(title)
             .setContentText(message)
@@ -84,9 +86,10 @@ class NotificationHelper(private val context: Context) {
             .setSmallIcon(R.mipmap.ic_launcher)
             .setAutoCancel(true)
 
-        notificationManager.notify(notificationId, builder.build())
+        notificationManager.notify(notificationId++, builder.build())
 
-        scheduleNotification(10, context)
+        if (shouldSendNotification)
+            scheduleNotification(10, context)
     }
 }
 
@@ -96,7 +99,7 @@ class NotificationWorker(context: Context, params: WorkerParameters): Worker(con
         val notification = NotificationHelper(ctx)
 
         if (notification.hasPermission() == NotificationHelper.Permission.Allowed)
-            notification.sendNotification(1, "Hello", "Ive a message")
+            notification.sendNotification("Hello", "Ive a message")
 
         return Result.success()
     }
